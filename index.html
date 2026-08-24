@@ -1,0 +1,860 @@
+<title>Notifications Hub</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet">
+
+<style>
+/* Values measured off the live screens: 265px rail, 42px gutter, ~800px column,
+   4px radii, #2d7a14 green, outlined header button, underline tabs, the
+   Template Control accordion. Light-only — the product has no dark theme. */
+:root {
+  --green:#2d7a14; --green-dark:#256310; --green-bg:#eaf6e4; --green-bg-soft:#f4fbf0;
+  --text:#1f2429; --heading:#16191d; --muted:#7b8794; --muted-dark:#5a6672;
+  --border:#e4e7e9; --line:#eef0f1; --tile:#f5f7f8; --white:#fff;
+  --amber-bg:#fdf3e2; --amber-text:#96620d; --amber-line:#f0dcb8;
+  --red-bg:#fdecec; --red-text:#c0392b;
+  --blue-bg:#eef4fc; --blue-line:#ccddf4; --blue-text:#2b5f9e;
+  --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --display:"Plus Jakarta Sans","Inter",system-ui,sans-serif;
+  --mono:ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--white);color:var(--text);font-family:var(--sans);font-size:14px;-webkit-font-smoothing:antialiased}
+button{font-family:inherit}
+
+.rail{position:fixed;top:0;left:0;bottom:0;width:265px;background:var(--white);border-right:1px solid var(--line);display:flex;flex-direction:column;z-index:10}
+.rail-logo{padding:22px 24px 14px}
+.wordmark{display:inline-flex;align-items:center;font-family:var(--display);font-weight:700;font-size:24px;color:#1a1f24;letter-spacing:-.02em}
+.wordmark .z{color:var(--green);font-style:italic;font-size:26px}
+.wordmark .dotcom{font-size:9px;color:var(--muted);font-weight:600;align-self:flex-end;margin-bottom:5px}
+.lang{margin:0 20px 14px;display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border:1px solid var(--border);border-radius:6px;font-size:14px;cursor:pointer}
+.lang:hover{border-color:var(--green)}
+.lang svg{width:15px;height:15px;color:var(--muted)}
+.rail-scroll{flex:1;overflow-y:auto;padding:0 20px 12px}
+.nav-item{display:flex;align-items:center;gap:13px;padding:11px 14px;margin:1px 0;border-radius:6px;cursor:pointer;font-size:14px;color:var(--muted-dark)}
+.nav-item:hover{background:#f7f8f9;color:var(--text)}
+.nav-item>svg:first-child{width:17px;height:17px;flex:0 0 auto}
+.nav-item .chev{margin-left:auto;width:14px;height:14px;color:var(--muted)}
+.nav-sep{height:1px;background:var(--line);margin:12px 4px}
+.nav-child{display:block;padding:9px 14px 9px 15px;margin:1px 0 1px 36px;border-radius:6px;cursor:pointer;font-size:14px;color:var(--muted-dark)}
+.nav-child:hover{background:#f7f8f9;color:var(--text)}
+.nav-child.active{background:var(--green-bg);color:var(--green)}
+.rail-foot{border-top:1px solid var(--line);padding:14px 24px;display:flex;align-items:center;gap:14px;color:var(--muted-dark);font-size:14px}
+.rail-foot>*{cursor:pointer}
+.rail-foot svg{width:18px;height:18px}
+.bell-wrap{position:relative;margin-left:auto;display:flex}
+.bell-badge{position:absolute;top:-6px;right:-7px;background:#e02b2b;color:#fff;font-size:9px;font-weight:700;border-radius:9px;padding:1px 4px;min-width:15px;text-align:center}
+
+.main{margin-left:265px;padding:26px 42px 90px}
+.col{max-width:800px}
+.crumbs{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--muted);margin-bottom:12px}
+.crumbs a{color:var(--green);cursor:pointer}
+.crumbs a:hover{text-decoration:underline}
+.crumbs svg{width:13px;height:13px;color:#b6bfc6}
+.page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
+h1{font-family:var(--display);font-size:30px;font-weight:600;letter-spacing:-.02em;color:var(--heading);margin:0}
+.page-sub{margin:8px 0 24px;color:var(--muted);font-size:14px;line-height:1.55;max-width:64ch}
+.btn-outline{border:1px solid var(--green);background:var(--white);color:#1a1f24;font-weight:700;font-size:14px;padding:13px 22px;border-radius:4px;cursor:pointer;white-space:nowrap;flex:0 0 auto;display:inline-flex;align-items:center;gap:9px}
+.btn-outline:hover{background:var(--green-bg-soft)}
+.btn-outline .n{font-weight:500;color:var(--muted)}
+
+.tabs{display:flex;gap:34px;border-bottom:1px solid var(--border);margin-bottom:22px;overflow-x:auto}
+.tab{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:12px 2px 13px;font-size:15px;color:#6b7580;cursor:pointer;white-space:nowrap}
+.tab:hover{color:var(--text)}
+.tab.active{color:var(--heading);font-weight:500;border-bottom-color:var(--green)}
+.tab .tab-count{color:#a3adb5;font-size:13px;margin-left:5px}
+.tab.active .tab-count{color:var(--muted)}
+.panel{display:none}.panel.active{display:block}
+.panel-lede{font-size:13px;color:var(--muted);margin:0 0 14px;line-height:1.5}
+.screen{display:none}.screen.active{display:block}
+
+.card{border:1px solid var(--border);border-radius:4px;background:var(--white);overflow:hidden}
+.group-head{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#98a4ac;padding:15px 20px 7px;background:#fcfcfd;border-bottom:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:16px;padding:16px 20px;border-bottom:1px solid var(--line);background:var(--white)}
+.row:last-child{border-bottom:none}
+.row.link{cursor:pointer}
+.row.link:hover{background:#fcfdfc}
+.tile{width:40px;height:40px;border-radius:8px;background:var(--tile);color:var(--muted-dark);display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.tile svg{width:19px;height:19px}
+.row-body{flex:1;min-width:0}
+.row-title{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:600;color:var(--heading);margin-bottom:3px}
+.row-desc{font-size:13px;color:var(--muted);line-height:1.45}
+.row-desc b{color:var(--muted-dark);font-weight:500}
+.row-end{display:flex;align-items:center;gap:16px;flex:0 0 auto}
+.row-chev{width:17px;height:17px;color:#b6bfc6}
+
+.pill{font-size:11px;font-weight:600;padding:2px 8px;border-radius:20px;white-space:nowrap}
+.pill.on{background:var(--green-bg);color:var(--green)}
+.pill.setup{background:var(--amber-bg);color:var(--amber-text)}
+.pill.off{background:var(--red-bg);color:var(--red-text)}
+.pill.ext{background:var(--tile);color:var(--muted-dark)}
+
+.text-link{font-size:13px;font-weight:600;color:var(--green);background:none;border:0;padding:0;cursor:pointer}
+.text-link:hover{text-decoration:underline}
+.text-link.danger{color:var(--red-text)}
+
+.tgl{position:relative;width:34px;height:20px;flex:0 0 auto;cursor:pointer}
+.tgl input{position:absolute;opacity:0;width:1px;height:1px}
+.tgl .track{position:absolute;left:0;top:3px;width:34px;height:14px;background:#a9b4bb;border-radius:20px;transition:background-color .18s}
+.tgl .knob{position:absolute;top:0;left:0;width:20px;height:20px;border-radius:50%;background:#fbfbfb;box-shadow:0 1px 3px rgba(0,0,0,.18);transition:left .18s,background-color .18s}
+.tgl input:checked~.track{background:#a5d492}
+.tgl input:checked~.knob{left:14px;background:var(--green)}
+.tgl input:disabled~.track{background:#dfe3e6}
+.tgl input:disabled~.knob{background:#f2f4f5;box-shadow:none}
+.tgl input:disabled{cursor:not-allowed}
+.tgl input:focus-visible~.track{box-shadow:0 0 0 3px rgba(45,122,20,.25)}
+.tgl.sm{width:30px;height:18px}
+.tgl.sm .track{width:30px;height:12px;top:3px}
+.tgl.sm .knob{width:18px;height:18px}
+.tgl.sm input:checked~.knob{left:12px}
+.master-toggle-wrapper{display:flex;align-items:center;gap:8px}
+.toggle-status-text{font-size:12px;font-weight:700;width:24px}
+.toggle-status-text.on{color:#348212}
+.toggle-status-text.off{color:#848484}
+
+.note{margin-top:12px;padding:12px 15px;background:var(--tile);border-radius:4px;font-size:13px;color:var(--muted-dark);line-height:1.55}
+.note b{color:var(--heading);font-weight:600}
+.note.info{background:var(--blue-bg);border:1px solid var(--blue-line);color:var(--blue-text)}
+.note.warn{background:var(--amber-bg);border:1px solid var(--amber-line);color:var(--amber-text)}
+.note .text-link{color:inherit;text-decoration:underline}
+
+.actions{display:flex;gap:12px;margin-top:28px}
+.btn-save{background:var(--green-dark);color:#fff;border:0;font-size:14px;padding:13px 30px;border-radius:4px;cursor:pointer}
+.btn-save:hover{background:#1f5209}
+.btn-save:disabled{background:#b9c4bb;cursor:not-allowed}
+.btn-cancel{background:#f3f4f5;color:var(--text);border:0;font-size:14px;padding:13px 30px;border-radius:4px;cursor:pointer}
+.btn-cancel:hover{background:#e9eaec}
+
+.field{margin-bottom:18px}
+.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+.field input,.field select{width:100%;max-width:430px;padding:12px 13px;font-size:14px;color:var(--text);border:1px solid var(--border);border-radius:4px;background:var(--white);font-family:inherit}
+.field .help{font-size:12px;color:var(--muted);margin-top:5px}
+.form-card{border:1px solid var(--border);border-radius:4px;padding:24px}
+.inline-select{padding:9px 11px;border:1px solid var(--border);border-radius:4px;font-size:13px;font-family:inherit;background:#fff}
+
+/* ── Template Control ── */
+.page-header{display:flex;align-items:flex-start;justify-content:space-between}
+.search-icon-trigger{cursor:pointer;padding:8px;color:#6b7580;display:inline-flex;border-radius:4px}
+.search-icon-trigger:hover{background:#f4f5f6;color:var(--text)}
+.search-icon-trigger svg{width:20px;height:20px}
+.search-box{margin:0 0 18px;display:none}
+.search-box.open{display:block}
+.search-box input{width:100%;max-width:420px;padding:11px 13px;font-size:14px;border:1px solid var(--border);border-radius:4px;font-family:inherit}
+.tc-tabs{display:flex;gap:34px;border-bottom:1px solid var(--border);margin:18px 0 16px}
+.tc-tab{background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:12px 2px 13px;font-size:14px;letter-spacing:.02em;color:#6b7580;cursor:pointer}
+.tc-tab:hover{color:var(--text)}
+.tc-tab.active{color:var(--heading);font-weight:500;border-bottom-color:var(--green)}
+.tc-tab .c{color:#a3adb5;font-size:12px;margin-left:5px}
+.tc-ground{background:#f7f8f9;border-radius:6px;padding:22px;display:flex;flex-direction:column;gap:16px;min-height:120px}
+.tc-empty{color:#848484;font-size:14px;text-align:center;padding:38px 20px}
+.tc-card{background:#fff;border:1px solid #ececec;border-radius:8px;overflow:hidden}
+.tc-head{display:flex;align-items:center;gap:14px;padding:18px 22px;cursor:pointer}
+.tc-head:hover{background:#fcfcfc}
+.tc-chev{width:18px;height:18px;color:#6b7580;flex:0 0 auto;transition:transform .25s}
+.tc-card.open .tc-chev{transform:rotate(180deg)}
+.tc-name{display:flex;flex-direction:column;min-width:0;flex:1;line-height:1.35}
+.tc-name i{font-style:italic;font-weight:700;font-size:14px;color:#848484}
+.tc-name b{font-weight:700;font-size:14px;color:#2b3238}
+.tc-head-right{display:flex;align-items:center;gap:18px;flex:0 0 auto}
+.tc-custom{display:flex;align-items:center;gap:10px;font-size:14px;color:#6b7580}
+.tc-div{width:1px;height:22px;background:#e8eaec}
+.tc-preview{background:none;border:0;cursor:pointer;display:inline-flex;align-items:center;gap:7px;font-size:14px;color:#2b3238;padding:0}
+.tc-preview:hover{color:var(--green)}
+.tc-preview svg{width:17px;height:17px;color:#6b7580}
+.tc-body{padding:4px 22px 22px;display:none}
+.tc-card.open .tc-body{display:block}
+.tc-label{font-size:13px;color:#6b7580;margin-bottom:8px}
+.ph-box{background:#f7f8f9;border-radius:4px;padding:14px;display:flex;flex-wrap:wrap;gap:8px}
+.ph{background:#fff;border:1px solid var(--green);color:var(--green);border-radius:4px;padding:4px 9px;font-size:12.5px;font-family:var(--mono);cursor:pointer}
+.ph:hover{background:var(--green-bg)}
+.tc-input,.tc-area{width:100%;padding:12px 13px;font-size:14px;color:var(--text);border:1px solid #e0e0e0;border-radius:4px;font-family:inherit}
+.tc-area{min-height:96px;resize:vertical;line-height:1.6}
+.tc-area.code{font-family:var(--mono);font-size:12.5px;min-height:170px}
+.tc-body-row{display:flex;align-items:center;justify-content:space-between;margin:18px 0 8px}
+.add-image{background:#fff;border:1px dashed var(--green);color:var(--green);font-weight:500;font-size:13px;padding:9px 16px;border-radius:4px;cursor:pointer}
+.add-image:hover{background:var(--green-bg-soft)}
+.tc-actions{display:flex;gap:12px;justify-content:flex-end;margin-top:20px}
+.char-count{font-size:12px;color:var(--muted);margin-top:6px}
+.char-count.over{color:var(--red-text);font-weight:600}
+.pagination-info{font-size:13px;color:#848484}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:760px){.grid2{grid-template-columns:1fr}}
+
+/* ── overlays ── */
+.scrim{position:fixed;inset:0;background:rgba(20,24,28,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.scrim.open{display:flex}
+.dialog{background:var(--white);border-radius:6px;max-width:460px;width:100%;padding:26px 28px;box-shadow:0 12px 40px rgba(0,0,0,.18);max-height:86vh;overflow:auto}
+.dialog.wide{max-width:560px}
+.dialog h3{font-family:var(--display);font-size:18px;font-weight:700;color:var(--heading);margin:0 0 8px}
+.dialog p{margin:0;font-size:14px;color:var(--muted-dark);line-height:1.6}
+.dialog .d-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:22px}
+.btn-danger{background:#c0392b;color:#fff;border:0;font-size:14px;padding:11px 22px;border-radius:4px;cursor:pointer}
+
+.pv-phone{margin-top:16px;border:1px solid var(--border);border-radius:12px;padding:16px;background:#f7f8f9}
+.pv-bubble{background:#fff;border-radius:10px;padding:12px 14px;font-size:13.5px;line-height:1.55;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.pv-meta{font-size:11px;color:var(--muted);margin-bottom:7px;font-weight:600;letter-spacing:.03em;text-transform:uppercase}
+.pv-email{margin-top:16px;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.pv-email .sub{padding:12px 16px;border-bottom:1px solid var(--line);background:#fbfbfc;font-weight:600;font-size:13.5px}
+.pv-email .bod{padding:18px 16px;font-size:13.5px;line-height:1.6}
+.pv-script{margin-top:16px;border-left:3px solid var(--green);padding:4px 0 4px 14px;font-size:13.5px;line-height:1.7;color:var(--text)}
+.pv-script .who{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:2px}
+
+.toast{position:fixed;bottom:26px;left:50%;transform:translateX(-50%) translateY(80px);background:#1f2429;color:#fff;font-size:13.5px;padding:12px 20px;border-radius:6px;box-shadow:0 8px 26px rgba(0,0,0,.24);opacity:0;transition:all .26s ease;z-index:60;display:flex;align-items:center;gap:10px;max-width:min(620px,92vw)}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+.toast svg{width:16px;height:16px;color:#7fd158;flex:0 0 auto}
+.toast .undo{color:#9fd98a;font-weight:600;cursor:pointer;margin-left:4px;flex:0 0 auto}
+
+@media (max-width:1000px){.rail{display:none}.main{margin-left:0;padding:20px}}
+</style>
+
+<nav class="rail">
+  <div class="rail-logo"><span class="wordmark"><span class="z">Z</span>opping<span class="dotcom">.com</span></span></div>
+  <div class="lang" data-stub="Language picker">English<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>
+  <div class="rail-scroll">
+    <div class="nav-item" data-stub="Dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Dashboard</div>
+    <div class="nav-item" data-stub="Orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2.5l8 4.2v10.6l-8 4.2-8-4.2V6.7z"/><path d="M4 6.7l8 4.3 8-4.3M12 11v10.5"/></svg>Orders</div>
+    <div class="nav-item" data-stub="Abandoned Carts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h2l2.4 10.5h9.3L20 8H7"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg>Abandoned Carts</div>
+    <div class="nav-item" data-stub="Reports &amp; Analytics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 17l5-6 4 3.5 4-6.5 5 5"/></svg>Reports &amp; Analytics</div>
+    <div class="nav-item" data-stub="Customers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 007 0"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/></svg>Customers</div>
+    <div class="nav-sep"></div>
+    <div class="nav-item" data-stub="Catalogue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 4h8l4 4-4 2v11H8V10L4 8z"/></svg>Catalogue<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></div>
+    <div class="nav-item" data-stub="Online Store"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8"/></svg>Online Store<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></div>
+    <div class="nav-item" data-stub="Marketing"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 9v6h4l6 4V5L8 9z"/><path d="M18 9.5a4 4 0 010 5"/></svg>Marketing<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></div>
+    <div class="nav-item" data-stub="Operations"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3.5 9h17M3.5 15h17M12 3a15 15 0 000 18M12 3a15 15 0 010 18"/></svg>Operations<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></div>
+    <div class="nav-item" data-stub="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a8 8 0 000-6l1.6-1.2-2-3.4-1.9.6a8 8 0 00-2.6-1.5L14 1h-4l-.5 2.5a8 8 0 00-2.6 1.5l-1.9-.6-2 3.4L4.6 9a8 8 0 000 6l-1.6 1.2 2 3.4 1.9-.6a8 8 0 002.6 1.5L10 23h4l.5-2.5a8 8 0 002.6-1.5l1.9.6 2-3.4z"/></svg>Settings<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="transform:rotate(90deg)"><path d="M9 6l6 6-6 6"/></svg></div>
+    <span class="nav-child" data-stub="Basic Information">Basic Information</span>
+    <span class="nav-child" data-stub="Staff Management">Staff Management</span>
+    <span class="nav-child" data-stub="Stores">Stores</span>
+    <span class="nav-child" data-stub="Order Configuration">Order Configuration</span>
+    <span class="nav-child active" data-go="s-home">Notifications</span>
+    <span class="nav-child" data-stub="Partner Integrations">Partner Integrations</span>
+  </div>
+  <div class="rail-foot">
+    <span data-stub="View Store" style="display:inline-flex;align-items:center;gap:14px"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="9"/><path d="M3.5 9h17M3.5 15h17M12 3a15 15 0 000 18M12 3a15 15 0 010 18"/></svg>View Store</span>
+    <span class="bell-wrap" data-stub="Your notification inbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 10-12 0c0 3-1 5-2 6h16c-1-1-2-3-2-6z"/><path d="M10 20a2 2 0 004 0"/></svg><span class="bell-badge">20</span></span>
+    <span data-stub="Your account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.6 3.1-6 7-6s7 2.4 7 6"/></svg></span>
+  </div>
+</nav>
+
+<main class="main"><div class="col">
+
+<!-- ═════════ HOME ═════════ -->
+<section class="screen active" id="s-home">
+  <div class="page-head">
+    <h1>Notifications</h1>
+    <button class="btn-outline" data-go="s-templates">Messages &amp; wording <span class="n">259</span></button>
+  </div>
+  <p class="page-sub">Set up how messages leave your store, who on your team hears about what, and which
+    extensions send their own. To switch one message on or off, or change its wording, open
+    <b>Messages &amp; wording</b>.</p>
+
+  <div class="tabs">
+    <button class="tab active" data-panel="channels">Channels<span class="tab-count">2 to set up</span></button>
+    <button class="tab" data-panel="team">Alerts for my team</button>
+    <button class="tab" data-panel="extensions">Extensions<span class="tab-count">3</span></button>
+  </div>
+
+  <div class="panel active" id="panel-channels">
+    <p class="panel-lede">Set each one up once. Every message and every extension sends through these.</p>
+    <div class="card" id="channel-list"></div>
+    <div class="note">Switching a channel off stops every message on it at once. To stop just one, open
+      <button class="text-link" data-go="s-templates">Messages &amp; wording</button>.</div>
+  </div>
+
+  <div class="panel" id="panel-team">
+    <p class="panel-lede">Alerts about your own store — who receives them, and what happens on this dashboard.</p>
+    <div class="card">
+      <div class="group-head">Who receives them</div>
+      <div class="row">
+        <div class="row-body"><div class="row-title"><span id="rcpt-count">3</span> people</div>
+          <div class="row-desc" id="rcpt-summary">—</div></div>
+        <div class="row-end"><button class="text-link" data-go="s-recipients">Manage the list</button></div>
+      </div>
+      <div class="group-head">On this dashboard</div>
+      <div class="row">
+        <div class="row-body"><div class="row-title">New order alert</div>
+          <div class="row-desc">Repeats a sound and holds a banner up until the order is accepted or rejected.</div></div>
+        <div class="row-end"><span class="master-toggle-wrapper">
+          <label class="tgl"><input type="checkbox" checked data-label><span class="track"></span><span class="knob"></span></label>
+          <span class="toggle-status-text on">ON</span></span></div>
+      </div>
+      <div class="row">
+        <div class="row-body"><div class="row-title">Alert sound</div><div class="row-desc">Played for the alert above.</div></div>
+        <div class="row-end">
+          <button class="text-link" id="play-sound">Play</button>
+          <select class="inline-select" id="sound-pick"><option>Buzzer</option><option>Chime</option><option>Bell</option></select>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-body"><div class="row-title">Draft orders</div>
+          <div class="row-desc">Email you as soon as an order is created in draft status.</div></div>
+        <div class="row-end"><span class="master-toggle-wrapper">
+          <label class="tgl"><input type="checkbox" checked data-label><span class="track"></span><span class="knob"></span></label>
+          <span class="toggle-status-text on">ON</span></span></div>
+      </div>
+    </div>
+    <div class="note">Moved here from <b>Settings → Order Configuration</b> and <b>My Account → Manage Notifications</b>. Both now bring you to this tab.</div>
+    <div class="note">The <b>New order alert</b> and its sound only appear if Order Gating or Order Hopping is installed — same as today.</div>
+    <div class="note info">To stop a particular alert reaching your team, switch that message off in
+      <button class="text-link" data-go="s-templates">Messages &amp; wording</button>. This tab decides
+      <b>who</b> gets them, not <b>which</b> ones are sent.</div>
+    <div class="actions"><button class="btn-save" data-toast="Team alert settings saved">Save</button>
+      <button class="btn-cancel" data-revert>Cancel</button></div>
+  </div>
+
+  <div class="panel" id="panel-extensions">
+    <p class="panel-lede">Notifications that come from an installed extension. Each is configured on its own page.</p>
+    <div class="card">
+      <div class="row link" data-leave="Back in stock" data-leave-path="Settings → Notification Settings">
+        <span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M18 8a6 6 0 10-12 0c0 3-1 5-2 6h16c-1-1-2-3-2-6z"/><path d="M10 20a2 2 0 004 0"/></svg></span>
+        <div class="row-body"><div class="row-title">Back in stock <span class="pill ext">Notify Me</span></div>
+          <div class="row-desc">Tells a customer when a sold-out item returns. <b>Email and app notifications on.</b></div></div>
+        <div class="row-end"><span class="text-link">Configure</span>
+          <svg class="row-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></div>
+      </div>
+      <div class="row link" data-leave="Abandoned cart" data-leave-path="Settings → Abandoned Cart">
+        <span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h2l2.4 10.5h9.3L20 8H7"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg></span>
+        <div class="row-body"><div class="row-title">Abandoned cart <span class="pill ext">Abandoned Cart</span></div>
+          <div class="row-desc">Reminds a customer who didn't check out. <b>App notification, 15 minutes after.</b></div></div>
+        <div class="row-end"><span class="text-link">Configure</span>
+          <svg class="row-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></div>
+      </div>
+      <div class="row link" data-leave="Campaigns" data-leave-path="Marketing → Campaigns">
+        <span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 9v6h4l6 4V5L8 9z"/><path d="M18 9.5a4 4 0 010 5"/></svg></span>
+        <div class="row-body"><div class="row-title">Campaigns <span class="pill ext">Marketing</span></div>
+          <div class="row-desc">One-off offers you write and send yourself. <b>2 scheduled.</b></div></div>
+        <div class="row-end"><span class="text-link">Open</span>
+          <svg class="row-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></div>
+      </div>
+    </div>
+    <div class="note">They stay on their own pages because each can be uninstalled — the row goes with it.
+      Their channels come from <b>Channels</b>, so connecting one covers all of them.</div>
+  </div>
+</section>
+
+<!-- ═════════ Messages & wording ═════════ -->
+<section class="screen" id="s-templates">
+  <div class="crumbs"><a data-go="s-home">Notifications</a>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>
+    <span>Messages &amp; wording</span></div>
+  <div class="page-header"><h1>Messages &amp; wording</h1>
+    <span class="search-icon-trigger" id="search-trigger" title="Search messages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/></svg></span></div>
+  <p class="page-sub">Every message your store can send, by channel. Switch one off with its toggle, or open it to change the wording.</p>
+  <div class="search-box" id="search-box"><input id="search-input" placeholder="Search by name — 'packed', 'otp', 'refund'…" /></div>
+
+  <div id="email-gate"></div>
+  <div class="tc-tabs" id="tc-tabs"></div>
+  <div id="channel-warn"></div>
+  <div class="tc-ground" id="tc-list"></div>
+  <div class="pagination-info" id="tc-count" style="margin-top:14px"></div>
+</section>
+
+<!-- ═════════ Channel: manage / set up ═════════ -->
+<section class="screen" id="s-channel">
+  <div class="crumbs"><a data-go="s-home">Notifications</a>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>
+    <span id="ch-crumb">Channel</span></div>
+  <div class="page-head"><h1 id="ch-title">Channel</h1></div>
+  <p class="page-sub" id="ch-sub"></p>
+  <div class="form-card" id="ch-form"></div>
+  <div class="actions">
+    <button class="btn-save" id="ch-save">Save</button>
+    <button class="btn-cancel" data-go="s-home">Cancel</button>
+  </div>
+</section>
+
+<!-- ═════════ Recipients ═════════ -->
+<section class="screen" id="s-recipients">
+  <div class="crumbs"><a data-go="s-home">Notifications</a>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg>
+    <span>Who receives team alerts</span></div>
+  <div class="page-head"><h1>Who receives team alerts</h1></div>
+  <p class="page-sub">Everyone here gets the alerts about your store — new orders, cancellations, refunds, reports.</p>
+  <div class="card" id="rcpt-list"></div>
+  <div class="actions"><button class="btn-save" data-toast="Recipient list saved">Save</button>
+    <button class="btn-cancel" data-go="s-home">Cancel</button></div>
+</section>
+
+</div></main>
+
+<div class="scrim" id="scrim"><div class="dialog" id="dialog"></div></div>
+<div class="toast" id="toast">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M20 6L9 17l-5-5"/></svg>
+  <span id="toast-msg">Saved</span><span class="undo" id="toast-undo">Undo</span>
+</div>
+
+<script>
+/* ─────────── data ─────────── */
+var CHANNELS = [
+  { id:"email", name:"Email", status:"ok", state:"Working", detail:"orders@anmasafoods.com · SMTP", count:96, on:true,
+    fields:[{l:"From address",v:"orders@anmasafoods.com"},{l:"SMTP host",v:"smtp.anmasafoods.com"},{l:"SMTP username",v:"anmasa_mailer"},{l:"SMTP password",v:"••••••••••••",t:"password"},{l:"Port",v:"587"}],
+    health:"Last email sent 2 minutes ago and it went through." },
+  { id:"sms", name:"Text message (SMS)", status:"ok", state:"Working", detail:"MSG91 · sender ID ANMASA", count:61, on:true,
+    fields:[{l:"Service provider",v:"MSG91",opts:["MSG91","Gupshup","Whispir","Equence"]},{l:"Sender ID",v:"ANMASA",h:"The name customers see the message from. Six letters, approved by your provider."},{l:"Auth key",v:"••••••••••••••••",t:"password"}],
+    health:"Last message sent 6 minutes ago and it went through." },
+  { id:"push", name:"App notifications", status:"warn", state:"Needs a look", detail:"Firebase · a message failed to send 2 days ago", count:54, on:true,
+    fields:[{l:"Project ID",v:"anmasa-foods-prod"},{l:"Client email",v:"firebase-adminsdk@anmasa-foods.iam.gserviceaccount.com"},{l:"Private key",v:"••••••••••••••••••••",t:"password"}],
+    health:"A message failed 2 days ago. Re-paste the private key if it keeps failing." },
+  { id:"whatsapp", name:"WhatsApp", status:"off", state:"Not set up", detail:"<b>47 messages</b> have WhatsApp wording ready and waiting on this.", count:47, on:false,
+    fields:[{l:"Sender ID",v:"",p:"Enter sender ID"},{l:"Token",v:"",p:"Enter token",t:"password"}],
+    setupNote:"You'll need a WhatsApp Business account and its API token. <b>Your provider sends these to you</b> — if you don't have them, ask for the sender ID and token." },
+  { id:"ivr", name:"Automated call", status:"off", state:"Not set up", detail:"A recorded call where the customer confirms by keypad. <b>1 message</b> — order confirmation.", count:1, on:false,
+    fields:[{l:"Call provider",v:"Exotel",opts:["Exotel","Twilio"]},{l:"Caller ID",v:"",p:"The number customers see"},{l:"API token",v:"",p:"Enter token",t:"password"}],
+    setupNote:"Your call provider gives you a caller ID and token. Calls are charged per minute by them, not by Zopping." }
+];
+var CH_ICON = {
+  email:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7.5l9 6 9-6"/>',
+  sms:'<path d="M21 11.5a8 8 0 01-11.4 7.2L4 21l1.8-5.4A8 8 0 1121 11.5z"/>',
+  push:'<path d="M18 8a6 6 0 10-12 0c0 3-1 5-2 6h16c-1-1-2-3-2-6z"/><path d="M10 20a2 2 0 004 0"/>',
+  whatsapp:'<path d="M20.5 11.5a8.5 8.5 0 01-12.4 7.6L3.5 21l1.6-4.7a8.5 8.5 0 1115.4-4.8z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5"/>',
+  ivr:'<path d="M4.5 4.5h3.6l1.8 4.4-2.2 1.6a11 11 0 005.8 5.8l1.6-2.2 4.4 1.8v3.6a1.5 1.5 0 01-1.7 1.5A16.5 16.5 0 013 6.2a1.5 1.5 0 011.5-1.7z"/>'
+};
+
+var MEDIUMS = [
+  { key:"EMAIL", ch:"email", total:96 }, { key:"SMS", ch:"sms", total:61 },
+  { key:"PUSH", ch:"push", total:54 }, { key:"IVR", ch:"ivr", total:1 },
+  { key:"WHATSAPP", ch:"whatsapp", total:47 }
+];
+
+/* Real names and shapes from /communication-service/templates */
+var T = [
+  { m:"EMAIL", a:"Customer", n:"placeOrder", on:true, custom:false,
+    ph:["{{customerName}}","{{orderNumber}}","{{organizationName}}","{{currencySymbol}}","{{invoiceAmount}}","{{invoice}}","{{supportEmail}}"],
+    subject:"[{{organizationName}}] Order Confirmation [Order ID: #{{orderNumber}}]",
+    body:"Dear {{customerName}},\n\nThank you for placing your order at {{organizationName}}. Your order is confirmed. Here are the details of your order\n\n{{invoice}}\n\nIn case you have any queries or specific feedback for us, please email us at {{supportEmail}}" },
+  { m:"EMAIL", a:"Customer", n:"packedOrder", on:true, custom:false,
+    ph:["{{customerName}}","{{orderNumber}}","{{organizationName}}"],
+    subject:"[{{organizationName}}] Your Order #{{orderNumber}} packed",
+    body:"Dear {{customerName}}\n\nYour Order #{{orderNumber}} has been packed and is being prepared for dispatch." },
+  { m:"EMAIL", a:"Customer", n:"refundOrder", on:true, custom:false,
+    ph:["{{customerName}}","{{orderNumber}}","{{organizationName}}"],
+    subject:"[{{organizationName}}] Your order #{{orderNumber}} refund processed",
+    body:"Dear {{customerName}}\n\nYour #{{orderNumber}} order refund has been successfully processed." },
+  { m:"EMAIL", a:"Owner", n:"customerSignup", on:true, custom:false,
+    ph:["{{ownerName}}","{{customerName}}","{{customerId}}","{{email}}","{{phone}}","{{organizationName}}"],
+    subject:"[{{organizationName}}] Congratulations!! A new customer has signed up on your website.",
+    body:"Dear {{ownerName}}\n\nCongratulations — you have a new customer signed up on your website.\n\nCustomer ID: #{{customerId}}\nName: {{customerName}}\nPhone: {{phone}}\nEmail: {{email}}" },
+  { m:"EMAIL", a:"Admin", n:"inventoryUploadReport", on:true, custom:false, risky:true,
+    ph:["{{organizationName}}","{{createdAt}}","{{timeZone}}","{{processedCount}}","{{rowcount}}","{{unprocessedCount}}","{{#hasAttachment}}","{{%stores}}"],
+    subject:"Status Report For Your Recent Product Upload",
+    body:"Dear {{organizationName}}\n\nHere is the quick summary of your recent inventory upload at time: {{createdAt}} (UTC {{timeZone}})\n\n{{processedCount}} item(s) out of {{rowcount}} item(s), successfully processed\n{{#hasAttachment}}Number of item(s) unprocessed = {{unprocessedCount}}{{/hasAttachment}}\n\n{{%stores}}{{storeName}} — {{processedRecords}}/{{totalRecords}}{{/stores}}" },
+
+  { m:"SMS", a:"Customer", n:"otpWithHash", on:true, custom:false, locked:true,
+    ph:["{{.otp}}","{{.organizationName}}"],
+    content:"Please use OTP {{.otp}} to login to your {{.organizationName}} account. This is valid for only 15 min. Please do not share the OTP with anyone. iJIIQ/pw736" },
+  { m:"SMS", a:"Customer", n:"packedOrder", on:true, custom:false,
+    ph:["{{.orderNumber}}"],
+    content:"Your Order #{{.orderNumber}} has been packed and is being prepared for dispatch" },
+  { m:"SMS", a:"Customer", n:"trackingURL", on:true, custom:false,
+    ph:["{{.orderNumber}}","{{.trackingUrl}}"],
+    content:"Your Order #{{.orderNumber}} is out for delivery. You can track your order using this tracking URL: {{.trackingUrl}}" },
+  { m:"SMS", a:"Customer", n:"paymentReminder", on:true, custom:false,
+    ph:["{{.organizationName}}","{{.orderNumber}}"],
+    content:"{{.organizationName}}: Order {{.orderNumber}} on hold. Login to your account to clear the balance within the next 15 mins to complete your order." },
+
+  { m:"PUSH", a:"Customer", n:"packedOrder", on:true, custom:false,
+    title:"Order Packed", message:"Your Order #{{orderNumber}} has been packed and is being prepared for dispatch",
+    subtitle:"Order Packed", ticker:"Your Order #{{orderNumber}} has been packed" },
+  { m:"PUSH", a:"Picker", n:"orderAssignment", on:true, custom:false,
+    title:"New Order {{orderNumber}} Assigned!", message:"Hey {{pickerName}}, you've been assigned a new order.",
+    subtitle:"New Order {{orderNumber}} Assigned!", ticker:"Hey {{pickerName}}, you've been assigned a new order." },
+  { m:"PUSH", a:"Rider", n:"firstMilestone", on:true, custom:false,
+    title:"First Milestone Achieved!", message:"Hi {{name}}, congratulations! You've reached your first milestone in {{incentiveName}}.",
+    subtitle:"First Milestone Achieved!", ticker:"You've reached your first milestone." },
+  { m:"PUSH", a:"Owner", n:"sequentialAssignmentFailed", on:true, custom:false,
+    title:"Courier Auto Assignment Failed", message:"Auto assignment failed for order #{{orderNumber}}. All courier vendors were exhausted. Please assign a courier manually.",
+    subtitle:"", ticker:"" },
+
+  { m:"IVR", a:"Customer", n:"confirmOrder", on:true, custom:false,
+    prompt:"Hello from {{organizationName}}. We have received an order for rupees {{amount}}. To confirm your order, press 1. To cancel, press 2.",
+    r1:"Your order is confirmed with us. Thank you for choosing {{organizationName}}. Have a nice day.",
+    r2:"No problem. Your order will be canceled as you have requested. Your account will be updated shortly.",
+    rd:"Please try again with a valid input.",
+    repeat:"Once again, to confirm your order, press 1. To cancel it, press 2.",
+    maxDigits:1, repeatCount:1, timeout:4 },
+
+  { m:"WHATSAPP", a:"Customer", n:"placeOrder", on:true, custom:false,
+    ph:["{{organizationName}}","{{orderNumber}}","{{currencySymbol}}","{{invoiceAmount}}"],
+    content:"Thank you for placing your order at {{organizationName}}. Order number: #{{orderNumber}} Invoice Value: {{currencySymbol}} {{invoiceAmount}}" },
+  { m:"WHATSAPP", a:"Customer", n:"deliveryOTP", on:true, custom:false,
+    ph:["{{otp}}"], content:"{{otp}} is your verification code. For your security, do not share this code." },
+  { m:"WHATSAPP", a:"Customer", n:"abandonedCart", on:true, custom:false, ph:[],
+    content:"You have a few items left in your cart that have not been purchased. Reach out to us if you are facing any issue or have questions." }
+];
+T.forEach(function (t, i) { t.i = i; t.orig = JSON.parse(JSON.stringify(t)); });
+
+var RECIPIENTS = { emails:[{v:"ops@anmasafoods.com"},{v:"akash@anmasafoods.com",owner:true}], phones:[{v:"+91 98765 43210"}] };
+var SAMPLE = { customerName:"Meera", orderNumber:"A-4821", organizationName:"Anmasa Foods", currencySymbol:"₹",
+  invoiceAmount:"1,240", invoice:"1 × Sona Masoori 5kg — ₹1,240", supportEmail:"help@anmasafoods.com",
+  otp:"482913", trackingUrl:"anmasa.in/t/4821", pickerName:"Ravi", name:"Ravi", incentiveName:"Weekend Push",
+  ownerName:"Akash", customerId:"C-2094", email:"meera@example.com", phone:"+91 90000 11111", amount:"1,240" };
+
+var state = { medium:"EMAIL", q:"", customEmailOn:false, channel:null };
+
+/* ─────────── helpers ─────────── */
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function fill(s){ return String(s||"").replace(/\{\{\.?([a-zA-Z0-9_]+)\}\}/g, function(m,k){ return SAMPLE[k]!==undefined ? SAMPLE[k] : m; }); }
+function toast(msg, undo){
+  var t=$("toast"); $("toast-msg").textContent=msg;
+  $("toast-undo").style.display = undo ? "" : "none";
+  t.classList.add("show"); clearTimeout(t._h);
+  t._h=setTimeout(function(){ t.classList.remove("show"); },3400);
+}
+function show(id){
+  document.querySelectorAll(".screen").forEach(function(s){ s.classList.toggle("active", s.id===id); });
+  window.scrollTo(0,0);
+}
+function dialog(html){ $("dialog").innerHTML=html; $("scrim").classList.add("open"); }
+function closeDialog(){ $("scrim").classList.remove("open"); if(state.pending){ state.pending.checked=true; syncLabel(state.pending); state.pending=null; } }
+function syncLabel(input){
+  var w=input.closest(".master-toggle-wrapper"); if(!w) return;
+  var l=w.querySelector(".toggle-status-text"); if(!l) return;
+  l.textContent = input.checked ? "ON" : "OFF";
+  l.className = "toggle-status-text " + (input.checked ? "on" : "off");
+}
+
+/* ─────────── channels ─────────── */
+function renderChannels(){
+  $("channel-list").innerHTML = CHANNELS.map(function(c){
+    var pill = '<span class="pill '+(c.status==="ok"?"on":c.status==="warn"?"setup":"off")+'">'+c.state+'</span>';
+    var action = c.status==="off"
+      ? '<button class="text-link" data-channel-setup="'+c.id+'">Set up</button>'
+      : '<button class="text-link" data-channel-manage="'+c.id+'">Manage</button>';
+    var tgl = c.status==="off"
+      ? '<label class="tgl" title="Set this channel up first"><input type="checkbox" disabled><span class="track"></span><span class="knob"></span></label>'
+      : '<label class="tgl"><input type="checkbox" '+(c.on?"checked":"")+' data-ch="'+c.id+'"><span class="track"></span><span class="knob"></span></label>';
+    var detail = c.detail + (c.status!=="off" ? ' · <b>'+c.count+' messages</b>' : '');
+    return '<div class="row"><span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">'+CH_ICON[c.id]+'</svg></span>'
+      + '<div class="row-body"><div class="row-title">'+c.name+' '+pill+'</div><div class="row-desc">'+detail+'</div></div>'
+      + '<div class="row-end">'+action+tgl+'</div></div>';
+  }).join("");
+}
+function openChannel(id, setup){
+  var c = CHANNELS.filter(function(x){ return x.id===id; })[0];
+  state.channel = c;
+  $("ch-crumb").textContent = setup ? "Set up "+c.name : c.name;
+  $("ch-title").textContent = setup ? "Set up "+c.name : c.name;
+  $("ch-sub").innerHTML = setup
+    ? c.count+" message"+(c.count===1?"":"s")+" already "+(c.count===1?"has":"have")+" "+c.name+" wording written. Connecting this switches "+(c.count===1?"it":"them")+" on."
+    : c.count+" message"+(c.count===1?"":"s")+" go out this way. Changes here apply to all of them.";
+  var html = setup && c.setupNote ? '<div class="note warn" style="margin:0 0 20px">'+c.setupNote+'</div>' : "";
+  html += c.fields.map(function(f){
+    var input = f.opts
+      ? '<select>'+f.opts.map(function(o){ return '<option'+(o===f.v?" selected":"")+'>'+o+'</option>'; }).join("")+'</select>'
+      : '<input type="'+(f.t||"text")+'" value="'+esc(f.v)+'" placeholder="'+esc(f.p||"")+'" />';
+    return '<div class="field"><label>'+f.l+'</label>'+input+(f.h?'<div class="help">'+f.h+'</div>':'')+'</div>';
+  }).join("");
+  if (!setup && c.health) html += '<div class="note info">'+c.health+'</div>';
+  if (!setup) html += '<div style="margin-top:18px"><button class="text-link" data-send-test="'+c.id+'">Send a test message to me</button></div>';
+  $("ch-form").innerHTML = html;
+  $("ch-save").textContent = setup ? "Connect" : "Save";
+  $("ch-save").onclick = function(){
+    if (setup) {
+      c.status="ok"; c.state="Working"; c.on=true;
+      c.detail = c.id==="whatsapp" ? "Connected · sender ID ANMASA" : "Connected";
+      renderChannels(); renderTemplates();
+      toast(c.name+" connected — "+c.count+" message"+(c.count===1?"":"s")+" can now use it");
+    } else { toast(c.name+" settings saved"); }
+    show("s-home");
+  };
+  show("s-channel");
+}
+
+/* ─────────── recipients ─────────── */
+function renderRecipients(){
+  var h = '<div class="group-head">Email</div>';
+  h += RECIPIENTS.emails.map(function(e,i){
+    return '<div class="row"><div class="row-body"><div class="row-title">'+esc(e.v)+'</div>'
+      + (e.owner?'<div class="row-desc">Account owner — can\'t be removed.</div>':'')+'</div>'
+      + '<div class="row-end">'+(e.owner?'':'<button class="text-link danger" data-rm="email:'+i+'">Remove</button>')+'</div></div>';
+  }).join("");
+  h += '<div class="row"><div class="row-body"><button class="text-link" data-add="email">+ Add an email</button></div></div>';
+  h += '<div class="group-head">Phone</div>';
+  h += RECIPIENTS.phones.map(function(p,i){
+    return '<div class="row"><div class="row-body"><div class="row-title">'+esc(p.v)+'</div><div class="row-desc">SMS only.</div></div>'
+      + '<div class="row-end"><button class="text-link danger" data-rm="phone:'+i+'">Remove</button></div></div>';
+  }).join("");
+  h += '<div class="row"><div class="row-body"><button class="text-link" data-add="phone">+ Add a phone number</button></div></div>';
+  $("rcpt-list").innerHTML = h;
+  var all = RECIPIENTS.emails.map(function(e){return e.v;}).concat(RECIPIENTS.phones.map(function(p){return p.v;}));
+  $("rcpt-count").textContent = all.length;
+  $("rcpt-summary").textContent = all.join(" · ");
+}
+
+/* ─────────── templates ─────────── */
+function visible(){
+  var q = state.q.trim().toLowerCase();
+  return T.filter(function(t){
+    if (t.m !== state.medium) return false;
+    if (!q) return true;
+    return (t.a+" "+t.n).toLowerCase().indexOf(q) > -1;
+  });
+}
+function renderTabs(){
+  $("tc-tabs").innerHTML = MEDIUMS.map(function(m){
+    return '<button class="tc-tab'+(m.key===state.medium?" active":"")+'" data-medium="'+m.key+'">'+m.key+'<span class="c">'+m.total+'</span></button>';
+  }).join("");
+}
+function editorFor(t){
+  var phBox = t.ph && t.ph.length
+    ? '<div class="tc-label">Available Placeholders:</div><div class="ph-box">'
+      + t.ph.map(function(p){ return '<span class="ph" data-insert="'+esc(p)+'" data-ti="'+t.i+'" title="Click to copy">'+esc(p)+'</span>'; }).join("")
+      + '</div>'
+    : '';
+  var out = "";
+  if (t.m === "EMAIL") {
+    out = phBox
+      + (t.risky ? '<div class="note warn" style="margin:12px 0 0">This one has repeating rows and conditions in it — <span style="font-family:var(--mono)">{{%stores}}</span> and <span style="font-family:var(--mono)">{{#hasAttachment}}</span>. Delete or reorder those and the store-wise table stops rendering.</div>' : '')
+      + '<div class="tc-label" style="margin-top:18px">Subject</div>'
+      + '<input class="tc-input" data-f="subject" data-ti="'+t.i+'" value="'+esc(t.subject)+'" />'
+      + '<div class="tc-body-row"><span class="tc-label" style="margin:0">Body</span><button class="add-image" data-image="'+t.i+'">+ Add Image</button></div>'
+      + '<textarea class="tc-area code" data-f="body" data-ti="'+t.i+'">'+esc(t.body)+'</textarea>';
+  } else if (t.m === "SMS" || t.m === "WHATSAPP") {
+    var len = (t.content||"").length;
+    out = phBox
+      + (t.locked ? '<div class="note warn" style="margin:12px 0 0">Customers can\'t sign in without this one. It can be reworded, but not switched off.</div>' : '')
+      + '<div class="tc-label" style="margin-top:18px">Message</div>'
+      + '<textarea class="tc-area" data-f="content" data-ti="'+t.i+'">'+esc(t.content)+'</textarea>'
+      + (t.m==="SMS" ? '<div class="char-count'+(len>160?" over":"")+'" id="cc-'+t.i+'">'+len+' of 160 characters — '+(len>160?Math.ceil(len/160)+" SMS":"one SMS")+'</div>' : '');
+  } else if (t.m === "PUSH") {
+    out = '<div class="note info" style="margin:6px 0 16px">App notifications have no placeholder list in the API, so there are no chips to click here. Type the braces by hand and check the preview.</div>'
+      + '<div class="grid2">'
+      + '<div><div class="tc-label">Title</div><input class="tc-input" data-f="title" data-ti="'+t.i+'" value="'+esc(t.title)+'" /></div>'
+      + '<div><div class="tc-label">Subtitle</div><input class="tc-input" data-f="subtitle" data-ti="'+t.i+'" value="'+esc(t.subtitle)+'" /></div>'
+      + '</div>'
+      + '<div class="tc-label" style="margin-top:16px">Message</div>'
+      + '<textarea class="tc-area" data-f="message" data-ti="'+t.i+'">'+esc(t.message)+'</textarea>'
+      + '<div class="tc-label" style="margin-top:16px">Ticker text</div>'
+      + '<input class="tc-input" data-f="ticker" data-ti="'+t.i+'" value="'+esc(t.ticker)+'" />';
+  } else if (t.m === "IVR") {
+    out = '<div class="note info" style="margin:6px 0 16px">This is a phone call, not a message. The customer hears the prompt and answers with the keypad.</div>'
+      + '<div class="tc-label">What the customer hears</div>'
+      + '<textarea class="tc-area" data-f="prompt" data-ti="'+t.i+'">'+esc(t.prompt)+'</textarea>'
+      + '<div class="tc-label" style="margin-top:16px">If they press 1</div><input class="tc-input" data-f="r1" data-ti="'+t.i+'" value="'+esc(t.r1)+'" />'
+      + '<div class="tc-label" style="margin-top:14px">If they press 2</div><input class="tc-input" data-f="r2" data-ti="'+t.i+'" value="'+esc(t.r2)+'" />'
+      + '<div class="tc-label" style="margin-top:14px">Anything else</div><input class="tc-input" data-f="rd" data-ti="'+t.i+'" value="'+esc(t.rd)+'" />'
+      + '<div class="tc-label" style="margin-top:14px">If they don\'t answer, repeat with</div><input class="tc-input" data-f="repeat" data-ti="'+t.i+'" value="'+esc(t.repeat)+'" />'
+      + '<div class="grid2" style="margin-top:16px">'
+      + '<div><div class="tc-label">Wait for an answer</div><input class="tc-input" data-f="timeout" data-ti="'+t.i+'" value="'+t.timeout+'" /><div class="help" style="font-size:12px;color:var(--muted);margin-top:5px">seconds</div></div>'
+      + '<div><div class="tc-label">Repeat at most</div><input class="tc-input" data-f="repeatCount" data-ti="'+t.i+'" value="'+t.repeatCount+'" /><div class="help" style="font-size:12px;color:var(--muted);margin-top:5px">times</div></div>'
+      + '</div>';
+  }
+  return out
+    + '<div class="tc-actions"><button class="btn-cancel" data-reset="'+t.i+'">Reset To Default</button>'
+    + '<button class="btn-save" data-savetpl="'+t.i+'">Save Template</button></div>';
+}
+function renderTemplates(){
+  renderTabs();
+  var med = MEDIUMS.filter(function(m){ return m.key===state.medium; })[0];
+  var ch = CHANNELS.filter(function(c){ return c.id===med.ch; })[0];
+  $("channel-warn").innerHTML = ch.status==="off"
+    ? '<div class="note warn" style="margin:0 0 16px"><b>'+ch.name+' isn\'t set up</b>, so none of these send yet. The wording is saved and waiting. <button class="text-link" data-channel-setup="'+ch.id+'">Set '+ch.name+' up</button></div>'
+    : "";
+  $("email-gate").innerHTML = state.medium==="EMAIL"
+    ? '<div class="card" style="margin-bottom:4px"><div class="row"><div class="row-body">'
+      + '<div class="row-title">Use your own wording for order emails</div>'
+      + '<div class="row-desc">Off means order confirmation and order-received emails ignore anything you edit below and send Zopping\'s standard wording instead.</div>'
+      + '</div><div class="row-end"><span class="master-toggle-wrapper">'
+      + '<label class="tgl"><input type="checkbox" id="cet" '+(state.customEmailOn?"checked":"")+'><span class="track"></span><span class="knob"></span></label>'
+      + '<span class="toggle-status-text '+(state.customEmailOn?"on":"off")+'">'+(state.customEmailOn?"ON":"OFF")+'</span></span></div></div></div>'
+      + (state.customEmailOn ? "" : '<div class="note warn" style="margin:12px 0 0">This is <b>off</b> — edits to the order emails below won\'t reach your customers until you switch it on. It used to live in <b>Settings → Order Configuration</b>, three screens from the templates it controls.</div>')
+    : "";
+
+  var list = visible();
+  $("tc-list").innerHTML = list.length ? list.map(function(t){
+    var right = '';
+    if (t.m === "EMAIL") right += '<span class="tc-custom">Custom template <span class="tgl sm"><input type="checkbox" data-custom="'+t.i+'" '+(t.custom?"checked":"")+'><span class="track"></span><span class="knob"></span></span></span><span class="tc-div"></span>';
+    right += '<button class="tc-preview" data-preview="'+t.i+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.6"/></svg>View Preview</button><span class="tc-div"></span>';
+    right += '<span class="master-toggle-wrapper"><span class="tgl"><input type="checkbox" '+(t.on?"checked":"")+' '+(t.locked?"disabled":"")+' data-tpl="'+t.i+'"><span class="track"></span><span class="knob"></span></span>'
+      + '<span class="toggle-status-text '+(t.on?"on":"off")+'">'+(t.on?"ON":"OFF")+'</span></span>';
+    return '<div class="tc-card" data-card="'+t.i+'">'
+      + '<div class="tc-head" data-head="'+t.i+'"><svg class="tc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>'
+      + '<span class="tc-name"><i>'+t.a+' ·</i><b>'+t.n+'</b></span>'
+      + '<span class="tc-head-right">'+right+'</span></div>'
+      + '<div class="tc-body">'+editorFor(t)+'</div></div>';
+  }).join("") : '<div class="tc-empty">No message matches “'+esc(state.q)+'” on the '+state.medium+' tab.<br/><button class="text-link" id="clear-q" style="margin-top:10px">Clear the search</button></div>';
+
+  $("tc-count").textContent = state.q
+    ? list.length + " of " + med.total + " on " + state.medium + " match your search"
+    : "Showing " + list.length + " of " + med.total + " on " + state.medium + " · 259 across all channels";
+}
+function previewFor(t){
+  var h = '<h3>'+t.a+' · '+t.n+'</h3><p>Filled in with a sample order so you can read it the way a '+t.a.toLowerCase()+' would.</p>';
+  if (t.m === "EMAIL") h += '<div class="pv-email"><div class="sub">'+esc(fill(t.subject))+'</div><div class="bod">'+esc(fill(t.body)).replace(/\n/g,"<br/>")+'</div></div>';
+  else if (t.m === "SMS") h += '<div class="pv-phone"><div class="pv-meta">SMS from ANMASA</div><div class="pv-bubble">'+esc(fill(t.content))+'</div></div>';
+  else if (t.m === "WHATSAPP") h += '<div class="pv-phone"><div class="pv-meta">WhatsApp from Anmasa Foods</div><div class="pv-bubble">'+esc(fill(t.content))+'</div></div>';
+  else if (t.m === "PUSH") h += '<div class="pv-phone"><div class="pv-meta">App notification</div><div class="pv-bubble"><b>'+esc(fill(t.title))+'</b><br/>'+esc(fill(t.message))+'</div></div>';
+  else if (t.m === "IVR") h += '<div class="pv-script"><span class="who">The call says</span>'+esc(fill(t.prompt))
+    + '<span class="who" style="margin-top:12px">They press 1</span>'+esc(fill(t.r1))
+    + '<span class="who" style="margin-top:12px">They press 2</span>'+esc(fill(t.r2))
+    + '<span class="who" style="margin-top:12px">Anything else</span>'+esc(fill(t.rd))+'</div>';
+  return h + '<div class="d-actions"><button class="btn-cancel" data-close>Close</button></div>';
+}
+
+/* ─────────── one click handler ─────────── */
+document.addEventListener("click", function(e){
+  var el;
+
+  if ((el = e.target.closest("[data-close]"))) { closeDialog(); return; }
+  if (e.target === $("scrim")) { closeDialog(); return; }
+
+  if ((el = e.target.closest("[data-go]"))) { show(el.dataset.go); return; }
+
+  if ((el = e.target.closest("[data-stub]"))) {
+    toast(el.dataset.stub + " isn't part of this prototype — only the Notifications screens are wired up.");
+    return;
+  }
+  if ((el = e.target.closest("[data-leave]"))) {
+    var p = el.dataset.leavePath || el.closest("[data-leave-path]") && el.closest("[data-leave-path]").dataset.leavePath;
+    toast("Opening " + el.dataset.leave + " at " + (p||"its own page") + " — it stays on the extension's page.");
+    return;
+  }
+  if ((el = e.target.closest("[data-channel-manage]"))) { openChannel(el.dataset.channelManage,false); return; }
+  if ((el = e.target.closest("[data-channel-setup]"))) { openChannel(el.dataset.channelSetup,true); return; }
+  if ((el = e.target.closest("[data-send-test]"))) {
+    var c=CHANNELS.filter(function(x){return x.id===el.dataset.sendTest;})[0];
+    toast("Test "+c.name.toLowerCase()+" sent to you — check it arrived before saving."); return;
+  }
+
+  if ((el = e.target.closest("[data-panel]"))) {
+    document.querySelectorAll(".tab").forEach(function(t){ t.classList.toggle("active", t===el); });
+    document.querySelectorAll(".panel").forEach(function(p){ p.classList.toggle("active", p.id==="panel-"+el.dataset.panel); });
+    return;
+  }
+  if ((el = e.target.closest("[data-medium]"))) { state.medium = el.dataset.medium; renderTemplates(); return; }
+  if (e.target.id === "clear-q") { state.q=""; $("search-input").value=""; renderTemplates(); return; }
+
+  if ((el = e.target.closest("[data-head]"))) {
+    if (e.target.closest(".tgl") || e.target.closest("button")) return;
+    el.closest(".tc-card").classList.toggle("open"); return;
+  }
+  if ((el = e.target.closest("[data-preview]"))) { dialog(previewFor(T[+el.dataset.preview])); return; }
+  if ((el = e.target.closest("[data-insert]"))) {
+    navigator.clipboard && navigator.clipboard.writeText(el.dataset.insert);
+    toast(el.dataset.insert + " copied — paste it wherever you need it in the wording."); return;
+  }
+  if ((el = e.target.closest("[data-image]"))) {
+    var ti = +el.dataset.image;
+    dialog('<h3>Add an image</h3><p>Paste a link to an image, or upload one. It goes in at the end of the body and you can move it from there.</p>'
+      + '<div class="field" style="margin-top:18px"><label>Image link</label><input id="img-url" placeholder="https://…" /></div>'
+      + '<div><button class="text-link" data-upload>Or upload from this computer</button></div>'
+      + '<div class="d-actions"><button class="btn-cancel" data-close>Cancel</button><button class="btn-save" data-image-ok="'+ti+'">Add image</button></div>');
+    return;
+  }
+  if ((el = e.target.closest("[data-upload]"))) { toast("File picker isn't wired up in the prototype — paste a link instead."); return; }
+  if ((el = e.target.closest("[data-image-ok]"))) {
+    var ti2 = +el.dataset.imageOk, url = ($("img-url")||{}).value || "https://storage.googleapis.com/…/banner.png";
+    T[ti2].body = (T[ti2].body||"") + '\n\n<img src="' + url + '" style="max-width:100%;height:auto;" />';
+    closeDialog(); renderTemplates();
+    var card = document.querySelector('[data-card="'+ti2+'"]'); if (card) card.classList.add("open");
+    toast("Image added to the end of the body — drag it up if you want it higher."); return;
+  }
+  if ((el = e.target.closest("[data-reset]"))) {
+    var tr = T[+el.dataset.reset];
+    dialog('<h3>Reset to the standard wording?</h3><p>This replaces what you\'ve written for <b>'+tr.a+' · '+tr.n
+      + '</b> with Zopping\'s standard wording. Your version can\'t be recovered.</p>'
+      + '<div class="d-actions"><button class="btn-cancel" data-close>Keep mine</button>'
+      + '<button class="btn-danger" data-reset-ok="'+tr.i+'">Reset</button></div>');
+    return;
+  }
+  if ((el = e.target.closest("[data-reset-ok]"))) {
+    var i = +el.dataset.resetOk, keep = { i:T[i].i, orig:T[i].orig, on:T[i].on };
+    T[i] = JSON.parse(JSON.stringify(T[i].orig)); T[i].i = keep.i; T[i].orig = keep.orig; T[i].on = keep.on;
+    closeDialog(); renderTemplates();
+    var c2 = document.querySelector('[data-card="'+i+'"]'); if (c2) c2.classList.add("open");
+    toast("Wording reset to Zopping's standard for "+T[i].a+" · "+T[i].n); return;
+  }
+  if ((el = e.target.closest("[data-savetpl]"))) {
+    var ts = T[+el.dataset.savetpl];
+    toast(ts.a+" · "+ts.n+" saved"+(ts.m==="EMAIL" && !state.customEmailOn ? " — but order emails still send the standard wording until you switch the setting above on" : ""));
+    return;
+  }
+
+  if ((el = e.target.closest("[data-rm]"))) {
+    var parts = el.dataset.rm.split(":"), k = parts[0]==="email" ? "emails" : "phones", idx = +parts[1];
+    var removed = RECIPIENTS[k][idx].v; RECIPIENTS[k].splice(idx,1); renderRecipients();
+    toast(removed + " removed — they'll stop getting store alerts."); return;
+  }
+  if ((el = e.target.closest("[data-add]"))) {
+    var kind = el.dataset.add;
+    dialog('<h3>Add '+(kind==="email"?"an email":"a phone number")+'</h3>'
+      + '<p>Whoever you add here gets every alert on the list — new orders, cancellations, refunds and reports.</p>'
+      + '<div class="field" style="margin-top:18px"><label>'+(kind==="email"?"Email":"Phone number")+'</label>'
+      + '<input id="new-rcpt" placeholder="'+(kind==="email"?"name@yourstore.com":"+91 …")+'" /></div>'
+      + '<div class="d-actions"><button class="btn-cancel" data-close>Cancel</button>'
+      + '<button class="btn-save" data-add-ok="'+kind+'">Add</button></div>');
+    return;
+  }
+  if ((el = e.target.closest("[data-add-ok]"))) {
+    var v = ($("new-rcpt")||{}).value || "";
+    if (!v.trim()) { toast("Type "+(el.dataset.addOk==="email"?"an email address":"a phone number")+" first."); return; }
+    RECIPIENTS[el.dataset.addOk==="email"?"emails":"phones"].push({v:v.trim()});
+    closeDialog(); renderRecipients(); toast(v.trim()+" added to the list"); return;
+  }
+
+  if ((el = e.target.closest("[data-revert]"))) { toast("Changes discarded"); show("s-home"); return; }
+  if ((el = e.target.closest("[data-toast]"))) { toast(el.dataset.toast); return; }
+});
+
+/* ─────────── change handlers ─────────── */
+document.addEventListener("change", function(e){
+  var i = e.target;
+
+  if (i.id === "cet") {
+    state.customEmailOn = i.checked; renderTemplates();
+    toast(i.checked ? "Your own wording will now be used for order emails" : "Order emails will go back to Zopping's standard wording");
+    return;
+  }
+  if (i.dataset.ch) {
+    var c = CHANNELS.filter(function(x){ return x.id===i.dataset.ch; })[0];
+    if (!i.checked) {
+      state.pending = i;
+      dialog('<h3>Turn off '+c.name+'?</h3><p>'+c.count+' messages go out this way. They\'ll stop until you turn it back on. No wording is deleted.</p>'
+        + '<div class="d-actions"><button class="btn-cancel" data-close>Keep it on</button>'
+        + '<button class="btn-danger" id="ch-off-ok">Turn off</button></div>');
+      $("ch-off-ok").onclick = function(){
+        state.pending = null; c.on = false; $("scrim").classList.remove("open");
+        renderChannels(); toast(c.name+" turned off — "+c.count+" messages will stop sending", true);
+      };
+    } else { c.on = true; toast(c.name+" turned on"); }
+    return;
+  }
+  if (i.dataset.tpl) {
+    var t = T[+i.dataset.tpl]; t.on = i.checked; syncLabel(i);
+    toast(t.a+" · "+t.n+" turned "+(i.checked?"on":"off"), true); return;
+  }
+  if (i.dataset.custom) {
+    var tc = T[+i.dataset.custom]; tc.custom = i.checked;
+    toast(i.checked ? "Custom HTML on for "+tc.n+" — you now edit the raw email" : "Back to the plain editor for "+tc.n);
+    return;
+  }
+  if (i.id === "sound-pick") { toast("Alert sound set to "+i.value); return; }
+  if (i.hasAttribute("data-label")) { syncLabel(i); toast(i.checked ? "Turned on" : "Turned off"); return; }
+});
+
+document.addEventListener("input", function(e){
+  var i = e.target;
+  if (i.dataset.ti !== undefined && i.dataset.f) {
+    var t = T[+i.dataset.ti]; t[i.dataset.f] = i.value;
+    if (t.m === "SMS" && i.dataset.f === "content") {
+      var cc = $("cc-"+t.i);
+      if (cc) { var n=i.value.length;
+        cc.textContent = n+" of 160 characters — "+(n>160?Math.ceil(n/160)+" SMS":"one SMS");
+        cc.className = "char-count"+(n>160?" over":""); }
+    }
+  }
+  if (i.id === "search-input") { state.q = i.value; renderTemplates(); }
+});
+
+$("search-trigger").addEventListener("click", function(){
+  var b = $("search-box"); b.classList.toggle("open");
+  if (b.classList.contains("open")) $("search-input").focus();
+  else { state.q=""; $("search-input").value=""; renderTemplates(); }
+});
+$("play-sound").addEventListener("click", function(){ toast("Playing the "+$("sound-pick").value.toLowerCase()+" — this is the sound your team will hear."); });
+$("toast-undo").addEventListener("click", function(){ $("toast").classList.remove("show"); toast("Change undone"); });
+
+renderChannels(); renderRecipients(); renderTemplates();
+</script>
